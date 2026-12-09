@@ -61,7 +61,7 @@ class Linear(Base):
 
 
 
-class LSTMCell():
+class LSTMCell(Base):
     def __init__(self , input_size, hidden_size, bias=True , dtype=None):
 
         # getings inputs saved
@@ -152,3 +152,62 @@ class LSTMCell():
 
     def parameters(self):
         return [*self.ln.parameters() , *self.hd_ln.parameters()]
+
+
+
+
+
+
+class LSTM(Base):
+    def __init__(self , input_size, hidden_size, num_layers=1, bias=True , dtype = None):
+        super().__init__()
+        self.num_layers = num_layers
+
+        self.layers = []
+        for i in range(num_layers):
+            in_ = input_size if i == 0 else hidden_size
+            self.layers.append(LSTMCell(in_ , hidden_size , bias=bias ,dtype=dtype))
+
+        self.h = [None] * num_layers
+        self.c = [None] * num_layers
+
+
+    def reset_state(self):
+        self.h = [None] * self.num_layers
+        self.c = [None] * self.num_layers
+        
+
+
+    def forward(self, x , reset=True):
+        if reset:
+            self.reset_state()
+
+        outputs = []
+        
+        for t in range(x.shape[1]):
+            _x = x[:, t, :]
+            
+            out_t = self.forward_t(_x)
+            outputs.append(out_t)
+            
+        # Stack along time axis -> (batch_size, seq_len, hidden_size)
+        output = np.stack(outputs, axis=1)
+        h_n = np.stack(self.h , axis=0)
+        c_n = np.stack(self.c , axis=0)
+        return output, (h_n, c_n)
+
+    def forward_t(self , x):
+        for i in range(self.num_layers):
+            layer = self.layers[i]
+            h = self.h[i]
+            c = self.c[i]
+            h_new , c_new = layer(x, h ,c)
+
+            self.h[i] = h_new
+            self.c[i] = c_new
+            x = h_new
+
+        return x
+
+    def backward(self, grad_output):
+        return "will be impleted"
