@@ -24,5 +24,4 @@ class MSELoss():
         N = self.y.shape[1]
         dL = 2 * (self.y_hat - self.y) / N
         
-        for n in self.model.nn[::-1]:
-            dL = n.backward(dL)
+        self.model.backward(dL)

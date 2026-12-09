@@ -20,3 +20,21 @@ def get_sample(num_samples=1000, num_inputs=10, num_outputs=5,
     y = y_clean + np.random.randn(num_samples, num_outputs) * noise_std
 
     return X, y
+
+
+def get_lstm_samples():
+
+    rng = np.random.default_rng(0)
+    B, T, I = 128, 8, 64
+
+    X = rng.standard_normal((B, T, I))                    # (128, 8, 32)
+
+    # Target: a weighted sum over time of a fixed projection of each step.
+    # Later time steps matter more, so the LSTM has a real temporal pattern to learn.
+    w  = rng.standard_normal(I) / np.sqrt(I)              # (32,)
+    tw = np.linspace(0.2, 1.0, T)                         # (8,)
+    y  = ((X @ w) * tw).sum(axis=1, keepdims=True)        # (128, 1)
+    y += 0.05 * rng.standard_normal((B, 1))               # small noise
+
+    print(X.shape, y.shape)   # (128, 8, 32) (128, 1)
+    return X, y

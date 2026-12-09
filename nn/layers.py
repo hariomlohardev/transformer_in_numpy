@@ -12,6 +12,7 @@ class Linear(Base):
 
 
         rng = np.random.default_rng(seed=seed)
+        self.inputs = []
 
         self.weights = Node(data=(rng.standard_normal((in_features, out_features))).astype(dtype))
 
@@ -25,24 +26,23 @@ class Linear(Base):
         if not x.shape[-1] == self.in_features:
             raise ValueError(f"Input X has shape of (N,{x.shape[-1]}) but Linear needs an shape of (N , {self.in_features})")
         
-        self.input = x
+        self.inputs.append(x) 
         out = x @ self.weights.data
         if self.bias is not None:
             out = out + self.bias.data
         return out
 
-    def _zero_grad(self):
+    def zero_grad(self):
         self.weights.zero_grad()
         if self.bias is not None:
             self.bias.zero_grad()
 
         
-    def backward(self , dL):
-        self.weights.grad += self.input.T @ dL
-
+    def backward(self, dL):
+        x = self.inputs.pop()
+        self.weights.grad += x.T @ dL
         if self.bias is not None:
             self.bias.grad += np.sum(dL, axis=0, keepdims=True)
-
         return dL @ self.weights.data.T
 
     def numel(self):
@@ -76,7 +76,8 @@ class LSTMCell(Base):
         self.hd_ln = Linear(hidden_size , (4 * hidden_size), bias=bias , dtype=dtype)
 
         ## Cache only 
-        self.cache = None
+        self.cache = []
+
 
     def __call__(self,x, h_prev=None , c_prev=None):
         return self.forward(x, h_prev, c_prev)
@@ -108,7 +109,7 @@ class LSTMCell(Base):
 
         h_new = o * tc # DONE for backward
 
-        self.cache = (x , tc , i , f , g , o , h_prev , c_prev)
+        self.cache.append((x , tc , i , f , g , o , h_prev , c_prev))
 
         return h_new , c_new
 
@@ -116,7 +117,7 @@ class LSTMCell(Base):
 
     def backward(self , dL , dh_next = 0, dc_next = 0):
 
-        x , tc , i , f , g , o , h_prev , c_prev = self.cache
+        x, tc, i, f, g, o, h_prev, c_prev = self.cache.pop()
         
         dh = dL + dh_next
 
@@ -141,14 +142,14 @@ class LSTMCell(Base):
 
         dz = np.concatenate([di, df, dg, do], axis=-1)
 
-        dln = self.ln.backward(dz)
-        dhd_ln = self.hd_ln.backward(dz)
-
-        dx = dln
-        dh_prev = dhd_ln + dh
-
+        dx = self.ln.backward(dz)
+        dh_prev = self.hd_ln.backward(dz)
         return dx, dh_prev, dc_prev
 
+
+    def zero_grad(self):
+        self.ln.zero_grad()
+        self.hd_ln.zero_grad()
 
     def parameters(self):
         return [*self.ln.parameters() , *self.hd_ln.parameters()]
@@ -163,7 +164,7 @@ class LSTM(Base):
         super().__init__()
         self.num_layers = num_layers
 
-        self.layers = []
+        self.layers:list[LSTMCell] = []
         for i in range(num_layers):
             in_ = input_size if i == 0 else hidden_size
             self.layers.append(LSTMCell(in_ , hidden_size , bias=bias ,dtype=dtype))
@@ -175,7 +176,6 @@ class LSTM(Base):
     def reset_state(self):
         self.h = [None] * self.num_layers
         self.c = [None] * self.num_layers
-        
 
 
     def forward(self, x , reset=True):
@@ -209,5 +209,31 @@ class LSTM(Base):
 
         return x
 
-    def backward(self, grad_output):
-        return "will be impleted"
+    def backward(self, dL , dh_n = None , dc_n = None):
+        B, T, H = dL.shape
+        L = self.num_layers
+        dh_next = [np.zeros((B, H)) if dh_n is None else dh_n[l] for l in range(L)]
+        dc_next = [np.zeros((B, H)) if dc_n is None else dc_n[l] for l in range(L)]
+
+        dxs = []
+        for t in reversed(range(T)):
+            d = dL[:, t, :]
+
+            for l in reversed(range(L)):
+                d, dh_next[l], dc_next[l] = self.layers[l].backward(d, dh_next[l], dc_next[l])
+            dxs.append(d) 
+
+        dxs.reverse()
+        return np.stack(dxs, axis=1)    # (B, T, I)
+
+    def zero_grad(self):
+        for l in self.layers:
+            l.zero_grad()
+
+
+    def parameters(self):
+        out = []
+        for l in self.layers:
+            out += l.parameters()
+
+        return out

@@ -7,9 +7,6 @@ class SGD():
         self.lr = lr
 
     def step(self):
-        for n in self.model.nn:
-            if n.is_non_linearity == False:
-                n.weights.data -= self.lr * n.weights.grad
-                if n.bias is not None:
-                    n.bias.data -= self.lr * n.bias.grad
+        for p in self.model.parameters():
+            p.data -= self.lr * p.grad 
     
