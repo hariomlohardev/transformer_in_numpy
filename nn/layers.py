@@ -75,9 +75,11 @@ class LSTMCell():
         ## this is the short term meroy hidden state 
         self.hd_ln = Linear(hidden_size , (4 * hidden_size), bias=bias , dtype=dtype)
 
-
-
+        ## Cache only 
         self.cache = None
+
+    def __call__(self,x, h_prev=None , c_prev=None):
+        return self.forward(x, h_prev, c_prev)
 
     def forward(self, x, h_prev=None , c_prev=None):
         if not x.shape[-1] == self.input_size:
@@ -148,5 +150,5 @@ class LSTMCell():
         return dx, dh_prev, dc_prev
 
 
-
-
+    def parameters(self):
+        return [*self.ln.parameters() , *self.hd_ln.parameters()]
