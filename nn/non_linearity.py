@@ -30,7 +30,11 @@ class Sigmoid(Base):
 
     
     def backward(self, dL):
-        return self.sigmoid(self.input)* (1 - self.sigmoid(self.input))
+        out = self.sigmoid(self.input)
+        return Sigmoid._backward(out , dL)
+
+    def _backward(out , dL):
+        return out *(1-out) *dL
 
 
 class Tanh(Base):
@@ -49,8 +53,8 @@ class Tanh(Base):
         return self.tanh(x)
 
     
-    def _backward(input, dL):
-        return (1 - Tanh.tanh(input) ** 2)
+    def _backward(out, dL):
+        return (1 - out ** 2) * dL
 
     def backward(self, dL):
-        return self._backward(self.input , dL)
+        return self._backward(Tanh.tanh(self.input) , dL)

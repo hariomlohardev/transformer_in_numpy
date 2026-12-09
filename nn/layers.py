@@ -69,60 +69,84 @@ class LSTMCell():
         self.hidden_size = hidden_size
         
 
-        self.ln1 = Linear(in_features=input_size , out_features= 4 * hidden_size)
+        ## Where the first input enters in order to do some compute
+        self.ln = Linear(input_size , (4 * hidden_size) , bias=bias , dtype=dtype)
+
+        ## this is the short term meroy hidden state 
+        self.hd_ln = Linear(hidden_size , (4 * hidden_size), bias=bias , dtype=dtype)
 
 
 
         self.cache = None
 
-    def forward(self , x):
-        c_prev, h_prev = self.c, self.h_t 
+    def forward(self, x, h_prev=None , c_prev=None):
+        if not x.shape[-1] == self.input_size:
+            raise ValueError(f"shape mismatch input is {x.shape=} and Cell shape is (N,{self.input_size})")
 
-        z = self.ln1(x) + self.ln2(self.h_t) 
-        i , f, g , o = np.split(z, 4, axis=1)
-        i = Sigmoid.sigmoid(i)
-        f = Sigmoid.sigmoid(f)
-        g = Tanh.tanh(g)
-        o = Sigmoid.sigmoid(o)
-        
-        c = f * c_prev + i * g
+        N = x.shape[0]
 
-        tc = Tanh.tanh(c)
-        self.h = o * tc
+        if h_prev is None:
+            h_prev = np.zeros((N, self.hidden_size))
 
-        output = self.fc(self.h)
+        if c_prev is None:
+            c_prev = np.zeros((N, self.hidden_size))
 
-        self.cache = (x, h_prev, c_prev, i, f, g, o, tc)
-        return output
+
+        z = self.ln(x) + self.hd_ln(h_prev)
+        i , f , g , o = np.split(z , 4 , axis=-1)
+
+        i = Sigmoid.sigmoid(i) # input gate
+        f = Sigmoid.sigmoid(f) # forgot get
+        g = Tanh.tanh(g) # cell state 
+        o = Sigmoid.sigmoid(o) # output gate
+
+        c_new = f * c_prev + i * g # DONE for backward
+
+        tc = Tanh.tanh(c_new) # DONE for backward
+
+        h_new = o * tc # DONE for backward
+
+        self.cache = (x , tc , i , f , g , o , h_prev , c_prev)
+
+        return h_new , c_new
+
+                
 
     def backward(self , dL , dh_next = 0, dc_next = 0):
 
-        x, h_prev, c_prev, i, f, g, o, tc = self.cache
-
-        ## backward on fc
-        dh = self.fc.backward(dL) + dh_next
+        x , tc , i , f , g , o , h_prev , c_prev = self.cache
+        
+        dh = dL + dh_next
 
 
         do = dh * tc
         dtc = o * dh
-        dc = 1 - tc **2 + dc_next
+
+        dc = Tanh._backward(tc, dtc) + dc_next
 
 
-        df = dc * c_prev
-        di = dc * g
-        dg = i * dc
+        df = dc * c_prev 
+        dc_prev = f * dc
 
-        do *= o * (1-o)
-        df *= f * (1-f)
-        di *= i * (1-i)
+        di  = dc * g
+        dg  =  i * dc
 
-        dg *= 1 - g ** 2
+        do = Sigmoid._backward(o , do)
+        dg = Tanh._backward(g , dg)
+        df = Sigmoid._backward(f , df)
+        di = Sigmoid._backward(i , di)
+
+
+        dz = np.concatenate([di, df, dg, do], axis=-1)
+
+        dln = self.ln.backward(dz)
+        dhd_ln = self.hd_ln.backward(dz)
+
+        dx = dln
+        dh_prev = dhd_ln + dh
+
+        return dx, dh_prev, dc_prev
 
 
 
-
-        ## backward on h
-        dh = self.h.backward
-        d_tanh_c = self.tanh_c.backward(dh * self.sig_o.input)
-        d_sig_o = self.sig_o(self.tanh_c.input * dh)
 
