@@ -40,10 +40,21 @@ class Linear(Base):
         
     def backward(self, dL):
         x = self.inputs.pop()
-        self.weights.grad += x.T @ dL
+        
+        x_flat = x.reshape(-1, x.shape[-1]) # (B, T, C_in) ---> (B*T, C_in)
+        dL_flat = dL.reshape(-1, dL.shape[-1]) # (B, T, C_out) ---> (B*T, C_out)
+
+        
+        self.weights.grad += x_flat.T @ dL_flat # (C_in, B*T) @ (B*T, C_out) ---> (C_in , C_out)
+
+        
         if self.bias is not None:
-            self.bias.grad += np.sum(dL, axis=0, keepdims=True)
-        return dL @ self.weights.data.T
+            axes = tuple(range(dL.ndim - 1))
+            self.bias.grad += np.sum(dL, axis=axes, keepdims=True).reshape(self.bias.grad.shape)
+            
+
+        return dL @ self.weights.data.T # (B, T, C_out) @ (C_out, C_in) ---> (B, T, C_in)
+
 
     def numel(self):
         return len(self.weights.data) + len(self.bias.data) if self.bias is not None else 0
