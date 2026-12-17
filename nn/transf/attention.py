@@ -1,5 +1,5 @@
 import numpy as np 
-from utils.func import softmax
+from nn.utils.softmax import softmax
 
 
 def _attention(k, q, v,mask=None):

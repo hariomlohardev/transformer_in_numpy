@@ -10,6 +10,9 @@ class Node():
     def zero_grad(self):
         self.grad = np.zeros_like(self.data)
 
+    def numel(self):
+        return self.data.size
+
     def __len__(self):
         return len(self.data)
 

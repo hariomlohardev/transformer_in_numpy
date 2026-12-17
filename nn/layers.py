@@ -57,7 +57,7 @@ class Linear(Base):
 
 
     def numel(self):
-        return len(self.weights.data) + len(self.bias.data) if self.bias is not None else 0
+        return self.weights.numel() + self.bias.numel() if self.bias is not None else 0
 
 
     def __repr__(self):
