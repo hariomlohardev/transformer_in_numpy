@@ -1,3 +1,5 @@
+import numpy as np
+
 from nn.layers import Linear
 from nn.non_linearity import GELU , SwiGLU
 

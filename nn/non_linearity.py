@@ -1,6 +1,7 @@
 import numpy as np 
 from nn.base import Base 
 from nn.layers import Linear 
+from nn.utils import sigmoid
 
 class ReLU(Base):
     def __init__(self):
