@@ -2,7 +2,7 @@ import numpy as np
 
 from nn.base import Base
 from nn.layers import Linear
-from nn.utils.softmax import softmax
+from nn.utils import softmax
 
 class MultiHead(Base):
     def __init__(self, emb_d ,n_head , bias=False):

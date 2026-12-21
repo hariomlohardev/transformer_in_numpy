@@ -1,7 +1,6 @@
 import numpy as np
 from nn.base import Base
 from nn.node import Node
-from nn.non_linearity import Sigmoid , Tanh
 
 class Linear(Base):
     def __init__(self , in_features , out_features , bias = True , dtype=np.float64 , seed = 42):
