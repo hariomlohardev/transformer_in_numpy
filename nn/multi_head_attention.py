@@ -3,6 +3,9 @@ import numpy as np
 from nn.base import Base
 from nn.layers import Linear
 from nn.utils import softmax
+from nn.rope import RoPE
+from config import Config
+
 
 class MultiHead(Base):
     def __init__(self, emb_d ,n_head , bias=False):
@@ -12,6 +15,8 @@ class MultiHead(Base):
 
         self.qkv = Linear(emb_d , 3 * emb_d , bias=bias)
         self.proj = Linear(emb_d , emb_d , bias=bias)
+
+        self.rope = RoPE(emb_d/n_head, max_seq_len=Config.T)
 
         self.cache = []
 
@@ -28,10 +33,14 @@ class MultiHead(Base):
         qkv = self.qkv(x) # (B,T, emb_d) @ (emb_d , 3*emb_d) ---> (B , T, 3*emb_d)
         q,k,v = np.split(qkv , 3  , axis=-1) # (B , T, 3*emb_d) ---> q(B , T, emb_d), k(B , T, emb_d) , v(B , T, emb_d)
 
+
         q = q.reshape((B,T,nh,Dh)).transpose(0,2,1,3) # (B, T, emb_d) ---> (B,T,nh,Dh) ---> (B,nh,T,Dh)
         k = k.reshape((B,T,nh,Dh)).transpose(0,2,1,3) # (B, T, emb_d) ---> (B,T,nh,Dh) ---> (B,nh,T,Dh)
         v = v.reshape((B,T,nh,Dh)).transpose(0,2,1,3) # (B, T, emb_d) ---> (B,T,nh,Dh) ---> (B,nh,T,Dh)
 
+        # RoPE
+        q,k = self.rope(q,k)
+        
         if masked:
             mask = np.tril(np.ones((T,T)))
         else:
@@ -97,6 +106,8 @@ class MultiHead(Base):
 
         dq = dqk_t @ k # (B,nh,T,T) @ (B,nh,T,Dh) ---> (B,nh,T,Dh)
         dk = dqk_t.transpose(0,1,3,2) @ q  # (B,nh,T,T) @ (B,nh,T,Dh) ---> (B,nh,T,Dh)
+
+        dq,dk = self.rope.backward(dq,dk)
 
         dk = dk.transpose(0,2,1,3).reshape(B,T,nh*Dh) # (B,nh,T,Dh) ---> (B,T,nh,Dh) ---> (B,T,nh*Dh)
         dq = dq.transpose(0,2,1,3).reshape(B,T,nh*Dh) # (B,nh,T,Dh) ---> (B,T,nh,Dh) ---> (B,T,nh*Dh)

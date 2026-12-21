@@ -1,7 +1,7 @@
 import numpy as np
+from nn.base import Base
 
-
-class RoPE:
+class RoPE(Base):
     def __init__(self , dim, max_seq_len, base=10000, dtype=np.float64):
         assert dim % 2 == 0
         self.dim = dim
@@ -13,6 +13,8 @@ class RoPE:
 
         self.sin_cache, self.cos_cache = self._build_cache()
 
+    def __call__(self, q,k):
+        return self.forward(q,k)
 
     def forward(self,q,k):
         if self.dim != q.shape[-1]:
@@ -32,6 +34,27 @@ class RoPE:
         sin = sin[None, None, :, :]
 
         return RoPE.apply_rotary(q,sin,cos), RoPE.apply_rotary(k,sin,cos)
+
+
+    def backward(self, dq, dk):
+        cos_cache = self.cos_cache[:dq.shape[2]][None,None,:,:]
+        sin_cache = self.sin_cache[:dq.shape[2]][None,None,:,:]
+
+        def rotate_backward(g):
+            B,nh,T,Dh = g.shape
+
+            g = g.reshape(B,nh,T,Dh//2,2)
+
+            g0 = g[...,0]        
+            g1 = g[...,1]        
+
+            dx0 = cos_cache * g0 + sin_cache * g1
+            dx1 = -sin_cache * g0 + cos_cache * g1
+
+            return np.stack([dx0,dx1] , axis=-1).reshape(B,nh,T,Dh)
+
+        return rotate_backward(dq), rotate_backward(dk)
+        
 
     def _build_cache(self):
         t = np.arange(0, self.dim, 2 ,dtype=self.dtype)

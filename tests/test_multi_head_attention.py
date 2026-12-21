@@ -3,6 +3,7 @@ import torch.nn as nn
 
 import numpy as np
 from nn.multi_head_attention import MultiHead
+from tests.test_rope import T_RoPE
 
 class MultiHead_T(nn.Module):
     def __init__(self, emb_d,n_head):
@@ -11,6 +12,9 @@ class MultiHead_T(nn.Module):
         self.n_head = n_head 
         self.qkv = nn.Linear(emb_d, 3 * emb_d , bias=False , dtype=torch.float64)
         self.proj = nn.Linear(emb_d, emb_d, bias=False, dtype=torch.float64)
+
+        Dh = emb_d // n_head
+        self.rope = T_RoPE(Dh)
 
     def forward(self , x,mask = None):
         B, T, D = x.shape
@@ -29,6 +33,8 @@ class MultiHead_T(nn.Module):
         Q = Q.view(B,T,nh,Dh).transpose(2,1) # (B,nh,T,Dh)
         K = K.view(B,T,nh,Dh).transpose(2,1) # (B,nh,T,Dh)
         V = V.view(B,T,nh,Dh).transpose(2,1) # (B,nh,T,Dh)
+        Q = self.rope(Q)
+        K = self.rope(K)
         
 
         scores = Q @ K.transpose(-2,-1) # (B,nh,T,Dh) @ (B,nh,Dh,T) ---> (B,nh,T,T)
@@ -80,6 +86,7 @@ def test_ma():
     t_out.backward(torch.from_numpy(dL))
 
     # 3. Check gradient
+    print(np.abs(m_dx - t_x.grad.numpy()).max())
     assert np.allclose(m_dx, t_x.grad.numpy(), atol=1e-6), "dx mismatch!"
     assert np.allclose(m_ma.qkv.weights.grad.T, t_ma.qkv.weight.grad.numpy(), atol=1e-6), "qkv grad mismatch!"
     assert np.allclose(m_ma.proj.weights.grad.T, t_ma.proj.weight.grad.numpy(), atol=1e-6), "proj grad mismatch!"
