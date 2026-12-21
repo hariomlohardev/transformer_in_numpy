@@ -4,7 +4,7 @@ import torch
 import torch.nn as nn
 
 from nn.norm import LayerNorm , RMSNorm
-
+from tests.util import compare
 
 np.random.seed(42)
 torch.manual_seed(42)
@@ -16,11 +16,6 @@ x = np.random.randn(B, T, D)
 x_torch = torch.tensor(x, dtype=torch.float64, requires_grad=True)
 
 
-def compare(name, m, t):
-    diff = np.max(np.abs(m - t))
-    assert np.allclose(m,t)
-
-    print(f"{name:12} | max error: {diff:.12e} | {'PASS' if diff < 1e-9 else 'FAIL'}")
 
 
 def test_layernorm():

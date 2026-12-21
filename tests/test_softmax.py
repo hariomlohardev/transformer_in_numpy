@@ -1,6 +1,6 @@
 import numpy as np
 import torch
-from nn import softmax
+from nn.utils import softmax
 
 B,T,C = 4,32,64
 

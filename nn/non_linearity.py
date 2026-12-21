@@ -2,6 +2,8 @@ import numpy as np
 from nn.base import Base 
 from nn.layers import Linear 
 from nn.utils import sigmoid
+import math
+
 
 class ReLU(Base):
     def __init__(self):
@@ -59,7 +61,6 @@ class Tanh(Base):
         return self._backward(Tanh.tanh(self.input) , dL)
 
 
-
 class GELU(Base):
     def __init__(self):
         super().__init__()
@@ -69,7 +70,9 @@ class GELU(Base):
 
 
     def forward(self,x):
-        hat = 1 + erf(x / np.sqrt(2))
+        _erf = np.vectorize(math.erf, otypes=[np.float64])
+
+        hat = 1 + _erf(x / np.sqrt(2))
 
         self.input = x
         self.cache.append((hat))
@@ -81,23 +84,6 @@ class GELU(Base):
         first_half = 0.5 * (hat)
         second_half = self.input * (2 * np.pi) ** -0.5 * np.exp(-self.input**2 / 2)
         return dL * (first_half + second_half)
-
-
-def erf(x):
-    a1 = 0.254829592
-    a2 = -0.284496736
-    a3 = 1.421413741
-    a4 = -1.453152027
-    a5 = 1.061405429
-
-    t = 1 / (1 + 0.3275911 * np.abs(x))
-
-    polynomial = (
-        (((((a5*t + a4)*t + a3)*t + a2)*t + a1)*t)
-    )
-
-    return np.sign(x) * (1 - polynomial * np.exp(-x**2))
-
 
 
 class SwiGLU(Base):

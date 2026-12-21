@@ -20,15 +20,18 @@ class FFN(Base):
     def forward(self, x):
         return self.net(x)
 
+    def backward(self, dL):
+        return self.net.backward(dL)
+
 
 
 class FFN_GELU(Base):
-    def __init__(self, D, H = None, dtype=np.float64):
+    def __init__(self, D, H = None,bias=False, dtype=np.float64):
         super().__init__()
         if H is None: H = 4*D 
 
-        self.lin_in = Linear(in_features=D , out_features=H, dtype=dtype)
-        self.lin_out = Linear(in_features=H , out_features=D, dtype=dtype)
+        self.lin_in = Linear(in_features=D , out_features=H, bias=bias, dtype=dtype)
+        self.lin_out = Linear(in_features=H , out_features=D, bias=bias , dtype=dtype)
 
         self.gelu = GELU()
 
