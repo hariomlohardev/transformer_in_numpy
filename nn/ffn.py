@@ -23,6 +23,9 @@ class FFN(Base):
     def backward(self, dL):
         return self.net.backward(dL)
 
+    def zero_grad(self):
+        self.net.zero_grad()
+
 
 
 class FFN_GELU(Base):

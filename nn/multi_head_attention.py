@@ -117,3 +117,12 @@ class MultiHead(Base):
         dx = self.qkv.backward(dqkv)
         
         return dx
+
+
+
+    def parameters(self):
+        return [*self.qkv.parameters() , *self.proj.parameters()]
+
+    def zero_grad(self):
+        self.qkv.zero_grad()
+        self.proj.zero_grad()
