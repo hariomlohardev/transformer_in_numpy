@@ -69,3 +69,34 @@ class Linear(Base):
 
 
 
+
+
+
+class Embedding(Base):
+    def __init__(self,VOCAB_SIZE , emb_d):
+        super().__init__()
+        self.VOCAB_SIZE = VOCAB_SIZE
+        self.emb_d = emb_d
+        self.linear = Linear(VOCAB_SIZE , emb_d, bias= False)
+
+        self.input = None
+
+    def forward(self, ids:np.ndarray):
+        if ids.max() >= self.VOCAB_SIZE or ids.min() < 0:
+            raise ValueError(f"Token IDs must be in [0, {self.VOCAB_SIZE - 1}], got range [{ids.min()}, {ids.max()}]")
+
+        self.input = ids
+
+        return self.linear.weights.data[ids]
+
+    def backward(self, dL):
+
+        np.add.at(self.linear.weights.grad, self.input, dL)
+        return None
+
+    def zero_grad(self):
+        self.linear.zero_grad()
+
+
+    def parameters(self):
+        return self.linear.parameters()

@@ -8,7 +8,7 @@ class Node():
 
 
     def zero_grad(self):
-        self.grad = np.zeros_like(self.data)
+        self.grad.fill(0)
 
     def numel(self):
         return self.data.size
