@@ -1,3 +1,4 @@
+import numpy as np
 from tokenizers import Tokenizer
 
 class Data:
