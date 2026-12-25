@@ -66,7 +66,7 @@ t_x = torch.from_numpy(x).requires_grad_(True)
 
 dL = np.random.randn(B,T,emb_d)
 
-m_ma = MultiHead(emb_d=emb_d,n_head=n_head)
+m_ma = MultiHead(emb_d=emb_d,n_head=n_head , block_size=2048)
 t_ma = MultiHead_T(emb_d=emb_d,n_head=n_head)
 with torch.no_grad():
 

@@ -87,11 +87,11 @@ class GELU(Base):
 
 
 class SwiGLU(Base):
-    def __init__(self, D, H, bias = False):
+    def __init__(self, D, H, bias = False, dtype=np.float64):
         super().__init__()
-        self.gate_proj = Linear(D, H, bias=bias)
-        self.up_proj   = Linear(D, H, bias=bias)
-        self.down_proj = Linear(H, D, bias=bias)
+        self.gate_proj = Linear(D, H, bias=bias, dtype=dtype)
+        self.up_proj   = Linear(D, H, bias=bias, dtype=dtype)
+        self.down_proj = Linear(H, D, bias=bias, dtype=dtype)
 
         self.cache = []
         self.input = None

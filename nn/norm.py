@@ -5,12 +5,12 @@ from nn.base import Base
 
 
 class LayerNorm(Base):
-    def __init__(self, emb_d, eps = 1e-5):
+    def __init__(self, emb_d, eps = 1e-5, dtype = np.float64):
         self.eps = eps
         self.emb_d = emb_d
 
-        self.gamma = Node(np.ones(emb_d))
-        self.beta = Node(np.zeros(emb_d))
+        self.gamma = Node(np.ones(emb_d, dtype=dtype))
+        self.beta = Node(np.zeros(emb_d, dtype=dtype))
 
         self.input = None
         self.cache = []

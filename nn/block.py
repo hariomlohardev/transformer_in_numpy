@@ -1,17 +1,18 @@
+import numpy as np
+
 from nn.base import Base
 from nn.multi_head_attention import MultiHead
 from nn.norm import LayerNorm
 from nn.ffn import FFN
 
 
-
 class DecoderBlock(Base):
-    def __init__(self,emb_d,n_head):
+    def __init__(self,emb_d, n_head, block_size ,  dtype = np.float64):
         super().__init__()
-        self.mha = MultiHead(emb_d=emb_d , n_head=n_head)
-        self.norm1 = LayerNorm(emb_d=emb_d)
-        self.ffn = FFN(emb_d , ffn_type="gelu")
-        self.norm2 = LayerNorm(emb_d=emb_d)
+        self.mha = MultiHead(emb_d=emb_d , n_head=n_head, block_size=block_size, dtype=dtype)
+        self.norm1 = LayerNorm(emb_d=emb_d, dtype=dtype)
+        self.ffn = FFN(emb_d , ffn_type="gelu", dtype=dtype)
+        self.norm2 = LayerNorm(emb_d=emb_d, dtype=dtype)
 
         self.input = None
 

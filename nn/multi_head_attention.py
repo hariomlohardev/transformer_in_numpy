@@ -4,19 +4,18 @@ from nn.base import Base
 from nn.layers import Linear
 from nn.utils import softmax
 from nn.rope import RoPE
-from config import Config
 
 
 class MultiHead(Base):
-    def __init__(self, emb_d ,n_head , bias=False):
+    def __init__(self, emb_d ,n_head , block_size , dtype=np.float64 , bias=False):
         super().__init__()
         self.n_head = n_head
         self.emb_d = emb_d
 
-        self.qkv = Linear(emb_d , 3 * emb_d , bias=bias)
-        self.proj = Linear(emb_d , emb_d , bias=bias)
+        self.qkv = Linear(emb_d , 3 * emb_d , bias=bias ,dtype=dtype)
+        self.proj = Linear(emb_d , emb_d , bias=bias , dtype=dtype)
 
-        self.rope = RoPE(emb_d/n_head, max_seq_len=Config.T)
+        self.rope = RoPE(emb_d/n_head, max_seq_len=block_size)
 
         self.cache = []
 

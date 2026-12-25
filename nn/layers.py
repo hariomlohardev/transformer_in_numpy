@@ -73,11 +73,11 @@ class Linear(Base):
 
 
 class Embedding(Base):
-    def __init__(self,VOCAB_SIZE , emb_d):
+    def __init__(self,VOCAB_SIZE , emb_d , dtype=np.float64):
         super().__init__()
         self.VOCAB_SIZE = VOCAB_SIZE
         self.emb_d = emb_d
-        self.linear = Linear(VOCAB_SIZE , emb_d, bias= False)
+        self.linear = Linear(VOCAB_SIZE , emb_d, bias= False , dtype=dtype)
 
         self.input = None
 
