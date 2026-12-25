@@ -25,3 +25,5 @@ class MSELoss():
         dL = 2 * (self.y_hat - self.y) / N
         
         self.model.backward(dL)
+
+

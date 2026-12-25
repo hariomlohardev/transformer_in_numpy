@@ -13,7 +13,8 @@ class Linear(Base):
         rng = np.random.default_rng(seed=seed)
         self.inputs = []
 
-        self.weights = Node(data=(rng.standard_normal((in_features, out_features))).astype(dtype))
+        scale = 1.0 / np.sqrt(in_features)
+        self.weights = Node(data=(rng.standard_normal((in_features, out_features)) * scale).astype(dtype))
 
         if bias == True :
             self.bias = Node(data=np.zeros(shape=(1 , out_features) , dtype=dtype))
@@ -56,14 +57,14 @@ class Linear(Base):
 
 
     def numel(self):
-        return self.weights.numel() + self.bias.numel() if self.bias is not None else 0
+        return self.weights.numel() + (self.bias.numel() if self.bias is not None else 0)
 
 
     def __repr__(self):
         return f"Linear(in_features={self.in_features} , out_features={self.out_features} , bias = {"True" if self.bias is not None else "False"})"
 
     def parameters(self):
-        return [self.weights , self.bias]
+        return [self.weights] if self.bias is None else [self.weights, self.bias]
 
 
 
