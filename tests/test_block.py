@@ -2,7 +2,7 @@ from tests.util import compare
 import torch
 import torch.nn as nn
 from tests.test_multi_head_attention import MultiHead_T
-from tests.test_ffn import Torch_FNN_GELU
+from tests.test_ffn import Torch_FFN
 
 import numpy as np
 from nn.block import DecoderBlock
@@ -24,7 +24,7 @@ class T_DecoderBlock(nn.Module):
         self.mha = MultiHead_T(emb_d=emb_d, n_head=n_head)
 
         self.norm2 = nn.LayerNorm(emb_d, dtype=torch.float64)
-        self.ffn = Torch_FNN_GELU(emb_d)
+        self.ffn = Torch_FFN(emb_d)
     def forward(self, x):
         norm1_x = self.norm1(x)
         mha_x = self.mha(norm1_x)
@@ -38,7 +38,9 @@ class T_DecoderBlock(nn.Module):
 
 
 
-block = DecoderBlock(emb_d,n_head)
+
+
+block = DecoderBlock(emb_d,n_head,block_size=2048)
 ref = T_DecoderBlock()
 ref.double()
 
@@ -54,8 +56,8 @@ with torch.no_grad():
     ref.norm2.weight.copy_(torch.from_numpy(block.norm2.gamma.data))
     ref.norm2.bias.copy_(torch.from_numpy(block.norm2.beta.data))
 
-    ref.ffn.lin_in.weight.copy_(torch.from_numpy(block.ffn.net.lin_in.weights.data.T))
-    ref.ffn.lin_out.weight.copy_(torch.from_numpy(block.ffn.net.lin_out.weights.data.T))
+    ref.ffn.lin_in.weight.copy_(torch.from_numpy(block.ffn.lin_in.weights.data.T))
+    ref.ffn.lin_out.weight.copy_(torch.from_numpy(block.ffn.lin_out.weights.data.T))
 
 
 
