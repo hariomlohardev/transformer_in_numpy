@@ -73,3 +73,16 @@ Each test gives the NumPy module and a PyTorch reference the same inputs and wei
 Tests cover: Linear, Embedding, softmax, LayerNorm, RMSNorm, RoPE, multi-head attention, FFN (GELU), decoder block and tokenizer round-trip.
 
 
+
+
+
+## Author
+
+**Hariom Lohar**
+
+- GitHub: [@hariomlohardev](https://github.com/hariomlohardev)
+- LinkedIn: Hariom Lohar(https://linkedin.com/in/hariomlohar)
+- Email: hariomlohar.new@gmail.com
+- Portfolio: [hariomlohardev.github.io](https://hariomlohardev.github.io/)
+
+Feel free to open an issue or reach out if you have questions or suggestions!
