@@ -57,6 +57,8 @@ class LayerNorm(Base):
         self.gamma.zero_grad()
         self.beta.zero_grad()
 
+    def parameters(self):
+        return [self.gamma ,self.beta]
 
 
 

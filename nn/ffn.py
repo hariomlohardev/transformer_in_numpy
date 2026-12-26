@@ -8,27 +8,6 @@ from nn.base import Base
 
 
 class FFN(Base):
-    def __init__(self, D, ffn_type="gelu", bias=False , dtype = np.float64):
-        super().__init__()
-        if ffn_type == "gelu":
-            self.net = FFN_GELU(D, H=4*D, bias=bias, dtype=dtype) # 2 linears
-        elif ffn_type == "swiglu":
-            self.net = SwiGLU(D, H=8*D//3, bias=bias, dtype=dtype) # 3 linears
-        else:
-            raise ValueError(ffn_type)
-
-    def forward(self, x):
-        return self.net(x)
-
-    def backward(self, dL):
-        return self.net.backward(dL)
-
-    def zero_grad(self):
-        self.net.zero_grad()
-
-
-
-class FFN_GELU(Base):
     def __init__(self, D, H = None,bias=False, dtype=np.float64):
         super().__init__()
         if H is None: H = 4*D 

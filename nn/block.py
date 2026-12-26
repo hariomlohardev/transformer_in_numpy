@@ -11,7 +11,7 @@ class DecoderBlock(Base):
         super().__init__()
         self.mha = MultiHead(emb_d=emb_d , n_head=n_head, block_size=block_size, dtype=dtype)
         self.norm1 = LayerNorm(emb_d=emb_d, dtype=dtype)
-        self.ffn = FFN(emb_d , ffn_type="gelu", dtype=dtype)
+        self.ffn = FFN(emb_d , dtype=dtype)
         self.norm2 = LayerNorm(emb_d=emb_d, dtype=dtype)
 
         self.input = None

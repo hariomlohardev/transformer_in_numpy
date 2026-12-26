@@ -17,43 +17,42 @@ class SGD():
 
 
 
-class Adam():
-    def __init__(self, parameters, lr=1e-3, betas=(0.9, 0.999),
-                 eps=1e-8, weight_decay=0.0, decoupled=True):
+class AdamW():
+    def __init__(self,parameters:list , lr ,betas :tuple[float,float] = (0.9,0.999), eps=1e-8, weight_decay = 0.0 , decoupled = True):
         self.params = parameters
         self.lr = lr
-        self.b1, self.b2 = betas
+        self.betas = betas
+        self.weight_decay = weight_decay
+        self.decoupled = decoupled
         self.eps = eps
-        self.wd = weight_decay
-        self.decoupled = decoupled      # True = AdamW, False = L2
-        self.t = 0
+
         self.m = [np.zeros_like(p.data) for p in self.params]
         self.v = [np.zeros_like(p.data) for p in self.params]
-
+        self.t = 0
 
     def step(self):
 
-        bc1 = 1 - self.b1 ** self.t
-        bc2 = 1 - self.b2 ** self.t
-
+        self.t +=1
+        B1 = self.betas[0] 
+        B2 = self.betas[1]
         for i, p in enumerate(self.params):
             g = p.grad
-            if self.wd and not self.decoupled:
-                g = g + self.wd * p.data              # L2 variant
+            if self.weight_decay and not self.decoupled:
+                g = g + self.weight_decay * p.data    # L2 variant
+                
+            self.m[i] = B1 * self.m[i] + (1 - B1) * g
 
-            self.m[i] = self.b1 * self.m[i] + (1- self.b1)* g
-            self.v[i] = self.b2 * self.v[i] + (1- self.b2)* g * g
+            self.v[i] = B2 * self.v[i] + (1 - B2) * (g * g)
 
+            m_hat = self.m[i] / (1-B1 ** self.t)
+            v_hat = self.v[i] / (1-B2 ** self.t)
 
-            m_hat = self.m[i] / (1-self.b1) 
-            v_hat = self.v[i] / (1-self.b2) 
+            p.data -= (self.lr * m_hat) / (v_hat**0.5 + self.eps)
 
-            p.data -= self.lr * m_hat / (np.sqrt(v_hat) + self.eps)
+            if self.weight_decay and self.decoupled:
+                p.data -= self.lr * self.weight_decay * p.data  # AdamW variant
 
-            if self.wd and self.decoupled:
-                p.data -= self.lr * self.wd * p.data  # AdamW variant
-
-
+        
     def zero_grad(self):
-        for p in self.params:
-            p.zero_grad()
+            for p in self.params:
+                p.zero_grad()
