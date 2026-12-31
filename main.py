@@ -149,7 +149,7 @@ def train_epoch(model, data, loss_fn, opt):
 def val_epoch(model, data, loss_fn):
     ls = []
     n = 0
-    for xs,ys in data.iter_batches():
+    for xs,ys in data.iter_batches("val"):
         logits = model(xs)
         loss = loss_fn(logits , ys)
         ls.append(loss)
