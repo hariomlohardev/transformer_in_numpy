@@ -127,7 +127,7 @@ def grad_cliping(parms):
     c = min(np.array(1),1/(G))
 
     for p in parms:
-        p.grad = c * p.grad
+        p.grad *= c
 
     return G , c
 
